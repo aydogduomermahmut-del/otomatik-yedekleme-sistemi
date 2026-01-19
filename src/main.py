@@ -2,42 +2,77 @@ import shutil
 import datetime
 import os
 import time
+import logging
 
-# --- AYARLAR ---
-KAYNAK = "./belgelerim"  # Yedeklenecek klasör
-HEDEF = "./yedekler"     # Yedeklerin gideceği yer
-SURE = 15                # Kaç saniyede bir yedek alsın? (15 saniye)
+# --- GEREKSİNİM 3: Loglama Ayarları ---
+# Yapılan her işlemi 'sistem_kayitlari.log' dosyasına yazar.
+logging.basicConfig(filename='sistem_kayitlari.log', level=logging.INFO,
+                    format='%(asctime)s - %(message)s', datefmt='%Y-%m-%d %H:%M:%S')
 
-def yedek_al():
-    # Tarihi al
+def yedek_al(kaynak_klasor, hedef_klasor):
     zaman = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    # Dosya ismini hazırla
     dosya_ismi = f"yedek_{zaman}"
-    tam_yol = os.path.join(HEDEF, dosya_ismi)
+    tam_yol = os.path.join(hedef_klasor, dosya_ismi)
 
     try:
-        # Zip yap
-        shutil.make_archive(tam_yol, 'zip', KAYNAK)
-        print(f"[{zaman}] BASARILI: Yedek alındı -> {dosya_ismi}.zip")
+        shutil.make_archive(tam_yol, 'zip', kaynak_klasor)
+        mesaj = f"BASARILI: '{kaynak_klasor}' yedeklendi -> {dosya_ismi}.zip"
+        print(mesaj)        # Ekrana yaz
+        logging.info(mesaj) # Dosyaya kaydet (Log)
     except Exception as e:
-        print(f"Hata: {e}")
+        hata = f"HATA OLUSTU: {e}"
+        print(hata)
+        logging.error(hata)
+
+# --- GEREKSİNİM 2: Görev Ekleme Sihirbazı ---
+def kurulum_sihirbazi():
+    print("\n--- YENI YEDEKLEME GOREVI SIHIRBAZI ---")
+    
+    # Kullanıcıdan klasör iste (Boş geçerse varsayılanı kullan)
+    print("1. Hangi klasor yedeklensin? (Varsayilan: ./belgelerim)")
+    girilen_kaynak = input("   Klasor Yolu: ").strip()
+    if not girilen_kaynak: girilen_kaynak = "./belgelerim"
+
+    print("\n2. Yedekler nereye kaydedilsin? (Varsayilan: ./yedekler)")
+    girilen_hedef = input("   Hedef Yolu: ").strip()
+    if not girilen_hedef: girilen_hedef = "./yedekler"
+
+    print("\n3. Kac saniyede bir yedek alinsin? (Varsayilan: 60)")
+    try:
+        girilen_sure = input("   Saniye: ").strip()
+        if not girilen_sure:
+            sure = 60
+        else:
+            sure = int(girilen_sure)
+    except:
+        print("   ! Gecersiz sayi, 60 saniye ayarlandi.")
+        sure = 60
+        
+    return girilen_kaynak, girilen_hedef, sure
 
 if __name__ == "__main__":
-    # Klasörleri otomatik oluştur (Hata vermesin diye)
-    if not os.path.exists(KAYNAK):
-        os.makedirs(KAYNAK)
-        # İçine test dosyası koy
-        with open(f"{KAYNAK}/test.txt", "w") as f:
-            f.write("Bu dosya yedekleme testi icin var.")
-            
-    if not os.path.exists(HEDEF):
-        os.makedirs(HEDEF)
+    # Sihirbazı başlat
+    kaynak, hedef, sure = kurulum_sihirbazi()
 
-    print("--- OTOMATIK YEDEKLEME SISTEMI (CRONJOB) ---")
-    print("Durdurmak icin CTRL ve C tusuna ayni anda bas.")
-    print(f"Sistem calisiyor... Her {SURE} saniyede bir yedek alacak.\n")
+    # Klasörleri oluştur
+    if not os.path.exists(kaynak):
+        os.makedirs(kaynak)
+        with open(os.path.join(kaynak, "test.txt"), "w") as f:
+            f.write("Otomatik olusturulan test dosyasi.")
+            
+    if not os.path.exists(hedef):
+        os.makedirs(hedef)
+
+    # --- GEREKSİNİM 1: İnsan Okunabilir Bilgi ---
+    print("\n" + "="*40)
+    print(f"GOREV BASLATILDI")
+    print(f"Kaynak  : {kaynak}")
+    print(f"Hedef   : {hedef}")
+    print(f"Periyot : Her {sure} saniyede bir")
+    print("="*40 + "\n")
     
-    # Sonsuz döngü
+    logging.info(f"Sistem baslatildi. Kaynak: {kaynak}, Periyot: {sure}sn")
+
     while True:
-        yedek_al()
-        time.sleep(SURE)
+        yedek_al(kaynak, hedef)
+        time.sleep(sure)
