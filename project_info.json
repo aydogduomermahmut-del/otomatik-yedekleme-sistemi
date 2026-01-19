@@ -1,0 +1,16 @@
+{
+  "projectname": "Otomatik Yedekleme Sistemi",
+  "category": "Cronjobs & Backup Scripts",
+  "author": "Ömer Mahmut Aydoğdu",
+  "version": "1.0.0",
+  "description": "Python ile belirli araliklarla klasor yedekleyen ve arsivleyen otomasyon araci.",
+  "features": [
+    "Otomatik ZIP arsivleme",
+    "Periyodik zamanlama (Cronjob)",
+    "Hata yakalama ve loglama"
+  ],
+  "requirements": {
+    "os": "Windows / Linux",
+    "language": "Python 3"
+  }
+}
